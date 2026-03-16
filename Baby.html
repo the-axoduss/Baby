@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💕 Catch My Love Baby 💕 — Arjun’s love for Janhavi</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(-45deg, #ff9aa2, #fecfef, #fecfef, #ff9aa2);
+      background-size: 400% 400%;
+      animation: gradientShift 15s ease infinite;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Game Canvas */
+    #gameCanvas {
+      display: block;
+      cursor: none;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(255, 154, 162, 0.4);
+    }
+
+    /* Hearts */
+    .heart {
+      position: absolute;
+      font-size: 24px;
+      animation: floatUp 6s linear infinite;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
+    }
+    .heart.caught {
+      transform: scale(1.5) rotate(15deg);
+      animation: explode 0.6s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(100vh) scale(0.5); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-100px) scale(1); opacity: 0; }
+    }
+    @keyframes explode {
+      0% { transform: scale(1.5) rotate(15deg); opacity: 1; }
+      100% { transform: scale(0) rotate(360deg); opacity: 0; }
+    }
+
+    /* Love Messages */
+    .love-message {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 15px 25px;
+      border-radius: 25px;
+      box-shadow: 0 15px 40px rgba(255, 182, 193, 0.6);
+      font-size: 16px;
+      font-weight: bold;
+      color: #ff6b9d;
+      transform: scale(0);
+      animation: messagePop 0.8s ease-out forwards;
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(10px);
+    }
+    @keyframes messagePop {
+      0% { transform: scale(0) rotate(-10deg); }
+      50% { transform: scale(1.1) rotate(2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    /* Joy Confetti */
+    .confetti-piece {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      opacity: 0.9;
+      pointer-events: none;
+      animation: confettiFall 1s ease-out forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; }
+    }
+
+    /* Score & Level */
+    .ui {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .score, .level {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 15px 25px;
+      border-radius: 30px;
+      font-size: 18px;
+      font-weight: bold;
+      box-shadow: 0 10px 30px rgba(255, 182, 193, 0.4);
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(10px);
+    }
+    .level { color: #ff6b9d; }
+
+    .extras {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 12px 22px;
+      border-radius: 30px;
+      font-size: 16px;
+      font-weight: bold;
+      box-shadow: 0 10px 30px rgba(255, 182, 193, 0.4);
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(10px);
+      color: #ff4a7a;
+    }
+
+    /* Custom Cursor */
+    .love-cursor {
+      position: fixed;
+      width: 40px;
+      height: 40px;
+      background: radial-gradient(circle, #ff6b9d, #ff9aa2);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1000;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 20px rgba(255, 107, 157, 0.6);
+      animation: cursorPulse 2s infinite;
+    }
+    @keyframes cursorPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.2); }
+    }
+
+    /* Start Screen */
+    .start-screen, .level-up {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #ff9aa2, #fecfef);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.5s ease;
+    }
+    .start-screen.active, .level-up.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .start-title {
+      font-size: 3.5em;
+      color: white;
+      text-shadow: 0 0 30px rgba(255, 255, 255, 0.8);
+      margin-bottom: 20px;
+      animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-20px); }
+      60% { transform: translateY(-10px); }
+    }
+    .start-btn {
+      background: linear-gradient(135deg, #ff6b9d, #ff9aa2);
+      color: white;
+      border: none;
+      padding: 20px 40px;
+      font-size: 1.3em;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 15px 35px rgba(255, 107, 157, 0.6);
+      transition: all 0.3s ease;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    .start-btn:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 45px rgba(255, 107, 157, 0.8);
+    }
+
+    /* Level up messages */
+    .level-message {
+      font-size: 2em;
+      color: white;
+      margin-bottom: 20px;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <!-- Custom Cursor -->
+  <div class="love-cursor" id="cursor"></div>
+
+  <!-- UI -->
+  <div class="ui">
+    <div class="score" id="score">💕 Love Caught: 0</div>
+    <div class="level" id="level">Level 1 - Baby Love</div>
+    <div class="extras" id="extras">💋 Kisses: 0&nbsp;&nbsp;🎁 Gifts: 0</div>
+  </div>
+
+  <!-- Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Start Screen -->
+  <div class="start-screen active" id="startScreen">
+    <h1 class="start-title">💕 Catch My Love Baby! 💕</h1>
+    <p style="font-size: 1.2em; color: white; margin-bottom: 20px; text-shadow: 0 0 10px rgba(255,255,255,0.8);">
+      Arjun is pouring his heart out to Janhavi — catch all the love! 💖
+    </p>
+    <p style="font-size: 1.5em; color: white; margin-bottom: 40px; text-shadow: 0 0 10px rgba(255,255,255,0.8);">
+      Move your mouse/ finger to catch my floating love hearts!<br>
+      Each heart has a special message for my baby girl! 🥰
+    </p>
+    <button class="start-btn" onclick="startGame()">Start Love Adventure! 💖</button>
+  </div>
+
+  <!-- Level Up Screen -->
+  <div class="level-up" id="levelUp">
+    <div class="level-message" id="levelText"></div>
+    <button class="start-btn" onclick="nextLevel()">Continue Catching Love! 💕</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const cursor = document.getElementById('cursor');
+    
+    // Game state
+    let gameRunning = false;
+    let score = 0;
+    let level = 1;
+    let hearts = [];
+    let messages = [];
+    let kissCount = 0;
+    let giftCount = 0;
+    let heartSpeed = 1;
+    let spawnRate = 0.02;
+
+    // Love messages for your baby (Hindi + funny + love)
+    const loveMessages = [
+      "Janhavi, tum mere dil ki Wi-Fi ho — bina tumhare signal weak ho jaata hai! 📶❤️",
+      "Tumhara smile dekhte hi mere phone ka battery 100% ho jaata hai! 😄🔋",
+      "Meri jaan, tumhare bina pal bhi mute mode mein lagte ho. 🤫💖",
+      "Tum mere dil ka password ho — bas tumhi unlock kar sakti ho. 🔐💕",
+      "Tum ho toh chudiya bhi sharma jaaye, meri jaan! 💃💞",
+      "Tumhari aankhon mein meri pochangi hai; main uska safed saafkar hoon. 👀✨",
+      "Tumhari awaaz mere dil pe ringtone ban gayi hai. 🎶🥰",
+         "Tumhare saath har moment filmy hai — popcorn ready rakho! 🎬🍿",
+      "Tum ho toh dil ka GPS bhi right direction par dikhaata hai. 🧭❤️",
+      "Meri Janhavi, tumhare liye mera dil 24/7 open hai. 🕒❤️",
+      "Tumhe dekhte hi dil ka connection strong ho jaata hai. 📡💘",
+      "Tum mere life ke sabse cute notification ho. 🔔😍",
+      "Tumhari yaadon se mera dil recharge ho jaata hai. ⚡💓",
+      "Har din tumhare saath ek nayi joke ki tarah sweet lagta hai. 😅💕",
+      "Tumhare pyaar mein main full-time fan hoon. 📣💗",
+      "Janhavi, tumhare bina meri kahani adhoori hai. 📖💖",
+      "Tum mere dil ki favourite song ho — baar baar repeat pe! 🔁🎵",
+      "Tum hi ho jo mere har din ko festival bana deti ho. 🎉❤️",
+      "Tumhare liye main har day handsome banna sikhta hoon. 😉💘"
+    ];
+
+    const kissMessages = [
+      "Ek cute kiss tumhare liye! 💋",
+      "Chalo, ek chhoti si chummi le lo 😘",
+      "Tumhari lips mere favourite emoji ho gaye hain! 💋",
+      "Kiss se zyada pyaar ka booster shot nahi! 💉💕",
+      "Chummee time! Tumhari smile ke liye. 🌟💋"
+    ];
+
+    const giftMessages = [
+      "Yeh gift sirf tumhare liye — bilkul surprise! 🎁",
+      "Ek choti si khushi, tumhari smile ke liye. 😊🎀",
+      "Gift pack: pyaar, hugs, aur ek huge smile! 🎁💞",
+      "Tum itni special ho, gift bhi special hona chahiye. 🌟🎁",
+      "Yeh gift lelo aur mere dil ka ek tukda samajhlo. ❤️🎁"
+    ];
+
+    // Extra joyful messages (fun + silly)
+    const joyMessages = [
+      "Tumhare saath har chhota pal full-on masti lagta hai! 😜",
+      "Jab tum hans-ti ho, duniya ka volume high ho jaata hai! 🔊😂",
+      "Tum hai toh mere jokes bhi hit lagte hai! 🎭💖",
+      "Aaj tumhe ek extra silly hug bhej raha hoon! 🤗🌈",
+      "Tumhare saath baithe sirf pizza nahi, life bhi tasty lagti hai! 🍕💕",
+      "Tumhari aankhon mein meri Netflix wishlist hai. 🎬😍",
+      "Tumhara pyaar meri morning coffee se bhi zyada energizing hai! ☕💘",
+      "Tum ho toh mere paas har reason hai smile karne ka. 😁💞",
+      "Maine ek tumho banaya — sweet aur cute! 🍬😇",
+      "Agar tum ek song hoti, main baar baar repeat dabeeta! 🔁🎵"
+    ];
+
+    // Resize canvas
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Mouse/Touch tracking
+    let mouseX = 0, mouseY = 0;
+    canvas.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      cursor.style.left = mouseX + 'px';
+      cursor.style.top = mouseY + 'px';
+    });
+
+    // Touch support
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      mouseX = touch.clientX;
+      mouseY = touch.clientY;
+      cursor.style.left = mouseX + 'px';
+      cursor.style.top = mouseY + 'px';
+    });
+
+    // Heart / Kiss / Gift class
+    class Heart {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height + 50;
+        this.size = Math.random() * 30 + 20;
+        this.speedY = -heartSpeed * (0.5 + Math.random() * 0.5);
+
+        // 5% gift, 10% kiss, remaining hearts
+        const roll = Math.random();
+        if (roll < 0.05) {
+          this.type = 'gift';
+          this.emoji = '🎁';
+          this.points = 50;
+        } else if (roll < 0.15) {
+          this.type = 'kiss';
+          this.emoji = '💋';
+          this.points = 30;
+        } else {
+          this.type = 'heart';
+          this.emoji = ['💕', '💖', '💗', '💘', '💝', '💟'][Math.floor(Math.random() * 6)];
+          this.points = 10;
+        }
+
+        this.caught = false;
+      }
+
+      update() {
+        this.y += this.speedY;
+        if (this.y < -50) return false;
+        return true;
+      }
+
+      draw() {
+        ctx.save();
+        ctx.globalAlpha = this.caught ? 0.3 : 1;
+        ctx.font = `${this.size}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.emoji, this.x, this.y);
+        ctx.restore();
+      }
+
+      checkCollision() {
+        const dx = mouseX - this.x;
+        const dy = mouseY - this.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        return distance < 60;
+      }
+    }
+
+    // Game loop
+    function gameLoop() {
+      if (!gameRunning) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Spawn hearts
+      if (Math.random() < spawnRate) {
+        hearts.push(new Heart());
+      }
+
+      // Update hearts
+      for (let i = hearts.length - 1; i >= 0; i--) {
+        const heart = hearts[i];
+        
+          if (heart.checkCollision() && !heart.caught) {
+          heart.caught = true;
+          score += heart.points;
+
+          if (heart.type === 'kiss') kissCount++;
+          if (heart.type === 'gift') giftCount++;
+
+          showLoveMessage(heart.x, heart.y, heart.type);
+          updateUI();
+          
+          // Level up check
+          if (score % 100 === 0) {
+            levelUp();
+          }
+        }
+
+        if (!heart.update()) {
+          hearts.splice(i, 1);
+        } else {
+          heart.draw();
+        }
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Show love message
+    function showLoveMessage(x, y, type = 'heart') {
+      let message;
+      if (type === 'kiss') {
+        message = kissMessages[Math.floor(Math.random() * kissMessages.length)];
+      } else if (type === 'gift') {
+        message = giftMessages[Math.floor(Math.random() * giftMessages.length)];
+      } else {
+        // Sometimes show a fun joy message instead of a romantic one
+        if (Math.random() < 0.35) {
+          message = joyMessages[Math.floor(Math.random() * joyMessages.length)];
+        } else {
+          message = loveMessages[Math.floor(Math.random() * loveMessages.length)];
+        }
+      }
+
+      const msgEl = document.createElement('div');
+      msgEl.className = 'love-message';
+      msgEl.textContent = message;
+      msgEl.style.left = (x - 100) + 'px';
+      msgEl.style.top = (y - 50) + 'px';
+      
+      document.body.appendChild(msgEl);
+
+      spawnConfetti(x, y);
+      
+      setTimeout(() => {
+        msgEl.remove();
+      }, 3000);
+    }
+
+    function spawnConfetti(x, y) {
+      const colors = ['#ff5ca8', '#ffe066', '#ff6b6b', '#6bc4ff', '#c9f5ff'];
+      const count = 14;
+
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.left = `${x}px`;
+        piece.style.top = `${y}px`;
+        piece.style.setProperty('--dx', `${(Math.random() - 0.5) * 180}px`);
+        piece.style.setProperty('--dy', `${-Math.random() * 180 - 80}px`);
+        piece.style.setProperty('--rot', `${Math.random() * 720}deg`);
+
+        document.body.appendChild(piece);
+        setTimeout(() => { piece.remove(); }, 1200);
+      }
+    }
+
+    // Update UI
+    function updateUI() {
+      document.getElementById('score').textContent = `💕 Love Caught: ${score}`;
+      document.getElementById('extras').textContent = `💋 Kisses: ${kissCount}   🎁 Gifts: ${giftCount}`;
+
+      const levelNames = [
+        'Baby Love', 'Sweet Crush', 'Heart Keeper', 'Soulmate Zone', 
+        'Forever Love', 'Eternal Flame', 'My Everything'
+      ];
+      const currentLevel = Math.min(level - 1, levelNames.length - 1);
+      document.getElementById('level').textContent = `Level ${level} - ${levelNames[currentLevel]}`;
+    }
+
+    // Start game
+    function startGame() {
+      document.getElementById('startScreen').classList.remove('active');
+      gameRunning = true;
+      score = 0;
+      level = 1;
+      hearts.length = 0;
+      kissCount = 0;
+      giftCount = 0;
+      heartSpeed = 1;
+      spawnRate = 0.02;
+      updateUI();
+      gameLoop();
+    }
+
+    // Level up
+    function levelUp() {
+      gameRunning = false;
+      level++;
+      heartSpeed += 0.2;
+      spawnRate += 0.005;
+      
+      document.getElementById('levelText').textContent = 
+        `🎉 Level ${level} Unlocked! 🎉\nYou're my ${['cutie', 'dream girl', 'soulmate', 'forever baby'][Math.min(level-2, 3)]}!`;
+      
+      document.getElementById('levelUp').classList.add('active');
+    }
+
+    function nextLevel() {
+      document.getElementById('levelUp').classList.remove('active');
+      gameRunning = true;
+      gameLoop();
+    }
+
+    // Prevent context menu
+    document.addEventListener('contextmenu', e => e.preventDefault());
+  </script>
+</body>
+</html>
